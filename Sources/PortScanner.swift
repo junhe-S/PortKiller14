@@ -356,8 +356,10 @@ actor PortScanner: PortScannerProtocol {
             try? await Task.sleep(for: .milliseconds(500))
         }
 
-        // Force kill with SIGKILL (immediate termination)
-        return await killProcess(pid: pid, force: true)
+        // Force kill with SIGKILL (immediate termination). If SIGTERM already made
+        // the process exit, SIGKILL fails with ESRCH — still a successful kill.
+        let forced = await killProcess(pid: pid, force: true)
+        return graceful || forced
     }
 
     /**
