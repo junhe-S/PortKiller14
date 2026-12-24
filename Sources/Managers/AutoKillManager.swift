@@ -59,7 +59,7 @@ final class AutoKillManager {
         }
     }
 
-    private static func key(for port: PortInfo) -> String {
+    nonisolated private static func key(for port: PortInfo) -> String {
         "\(port.port)-\(port.pid)"
     }
 }
