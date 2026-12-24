@@ -2,3 +2,4 @@
 *.app
 .superpowers/
 .swiftpm/
+docs/
