@@ -14,7 +14,7 @@ struct ProcessResult: Sendable {
     }
 }
 
-/// Centralized launcher for external processes (`lsof`, `cloudflared`, `pkill`, `brew`, ...).
+/// Centralized launcher for external processes (`lsof`, `ps`, ...).
 ///
 /// Every spawn in the app used to inline its own `Process`/`Pipe` boilerplate, each
 /// re-deriving the same subtle invariants: wrap the lifecycle in `autoreleasepool` so the

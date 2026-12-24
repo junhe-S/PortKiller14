@@ -41,29 +41,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.setActivationPolicy(.accessory)
     }
 
-    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        guard let appState = appState else {
-            return .terminateNow
-        }
-
-        // Kill all port-forward connections and tunnels before terminating
-        Task {
-            await appState.portForwardManager.killStuckProcesses()
-            await appState.tunnelManager.stopAllTunnels()
-            await MainActor.run {
-                NSApp.reply(toApplicationShouldTerminate: true)
-            }
-        }
-
-        return .terminateLater
-    }
 }
 
 @main
 struct PortKillerApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
     @State private var state = AppState()
-    @State private var sponsorManager = SponsorManager()
     @State private var showOnboarding = !Defaults[.hasCompletedOnboarding]
     @Environment(\.openWindow) private var openWindow
 
@@ -77,60 +60,18 @@ struct PortKillerApp: App {
         Window("PortKiller", id: "main") {
             MainWindowView()
                 .environment(state)
-                .environment(sponsorManager)
                 .sheet(isPresented: $showOnboarding) {
                     OnboardingView()
                 }
                 .task {
-                    // Pass state to AppDelegate for termination handling
                     appDelegate.appState = state
-
-                    // Auto-start port-forward connections if enabled
-                    if Defaults[.portForwardAutoStart] {
-                        try? await Task.sleep(for: .seconds(1))
-                        state.portForwardManager.startAll()
-                    }
-
-                    try? await Task.sleep(for: .seconds(3))
-                    sponsorManager.checkAndShowIfNeeded()
-                }
-                .onChange(of: sponsorManager.shouldShowWindow) { _, shouldShow in
-                    if shouldShow {
-                        state.selectedSidebarItem = .sponsors
-                        NSApp.activate(ignoringOtherApps: true)
-                        openWindow(id: "main")
-                        sponsorManager.markWindowShown()
-                    }
                 }
         }
         .windowStyle(.automatic)
         .defaultSize(width: 1000, height: 600)
         .commands {
             CommandGroup(replacing: .newItem) {} // Disable Cmd+N
-
-            CommandGroup(after: .appInfo) {
-				Button("Check for Updates...", systemImage: "arrow.triangle.2.circlepath") {
-					state.updateManager.checkForUpdates()
-				}
-				.disabled(!state.updateManager.canCheckForUpdates)
-            }
-
-            CommandGroup(after: .newItem) {
-                Button("Open Port Forwarder Window") {
-                    NSApp.activate(ignoringOtherApps: true)
-                    openWindow(id: "port-forwarder")
-                }
-                .keyboardShortcut("k", modifiers: [.command, .shift])
-            }
         }
-
-        // Port Forwarder Window
-        Window("Port Forwarder", id: "port-forwarder") {
-            PortForwarderWindowView()
-                .environment(state)
-        }
-        .windowStyle(.automatic)
-        .defaultSize(width: 900, height: 650)
 
         // Menu Bar (quick access)
         MenuBarExtra {

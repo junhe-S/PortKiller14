@@ -6,7 +6,6 @@ struct OnboardingFeaturesStep: View {
         ("xmark.circle.fill", "Quick Kill", "Terminate processes with one click", .red),
         ("star.fill", "Favorites", "Pin frequently used ports for quick access", .yellow),
         ("eye.fill", "Watched Ports", "Get notifications when ports become active", .purple),
-        ("globe", "Cloudflare Tunnels", "Share local ports publicly", .orange),
     ]
 
     var body: some View {

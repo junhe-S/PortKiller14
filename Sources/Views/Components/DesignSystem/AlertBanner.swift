@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// A tinted inline banner with a leading icon, title/subtitle, a top accent bar, and a
-/// trailing action area. Generalizes DependencyWarningBanner and CloudflaredMissingBanner.
+/// trailing action area.
 struct AlertBanner<Trailing: View>: View {
     let icon: String
     let title: String

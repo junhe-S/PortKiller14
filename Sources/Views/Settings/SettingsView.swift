@@ -4,8 +4,6 @@
 /// - General preferences (launch at login)
 /// - Keyboard shortcuts (global hotkeys)
 /// - Permissions (accessibility, notifications)
-/// - Software updates (Sparkle integration)
-/// - Sponsors configuration
 /// - About information
 ///
 /// - Note: Automatically checks permissions every 5 seconds while visible.
@@ -14,18 +12,13 @@
 import SwiftUI
 import ApplicationServices
 @preconcurrency import UserNotifications
-import Sparkle
 import LaunchAtLogin
 import Defaults
 
 struct SettingsView: View {
     @Bindable var state: AppState
-    var updateManager: UpdateManager
-    @Environment(SponsorManager.self) var sponsorManager
-    @Environment(\.openWindow) private var openWindow
     @State private var hasAccessibility = AXIsProcessTrusted()
     @State private var notificationStatus: UNAuthorizationStatus = .notDetermined
-    @State private var sponsorDisplayInterval = Defaults[.sponsorDisplayInterval]
 
     var body: some View {
         ScrollView {
@@ -33,17 +26,11 @@ struct SettingsView: View {
                 // MARK: - General
                 GeneralSettingsSection()
 
-                // MARK: - Port Forwarding
-                PortForwardingSettingsSection()
-
                 // MARK: - Auto-Kill Rules
                 AutoKillSettingsSection()
 
                 // MARK: - Notifications
                 NotificationsSettingsSection()
-
-                // MARK: - Cloudflare Tunnels
-                CloudflaredSettingsSection()
 
                 // MARK: - Keyboard Shortcuts
                 ShortcutsSection()
@@ -55,108 +42,6 @@ struct SettingsView: View {
                     onRequestNotification: requestNotificationPermission,
                     onOpenNotificationSettings: openNotificationSettings
                 )
-
-                // MARK: - Updates
-                SettingsGroup("Software Update", icon: "arrow.triangle.2.circlepath") {
-                    VStack(spacing: 0) {
-                        SettingsRowContainer {
-                            HStack {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text("PortKiller \(AppInfo.versionString)")
-                                        .fontWeight(.medium)
-                                    if let lastCheck = updateManager.lastUpdateCheckDate {
-                                        Text("Last checked \(lastCheck.formatted(.relative(presentation: .named)))")
-                                            .font(.caption)
-                                            .foregroundStyle(.secondary)
-                                    } else {
-                                        Text("Never checked for updates")
-                                            .font(.caption)
-                                            .foregroundStyle(.secondary)
-                                    }
-                                }
-
-                                Spacer()
-
-                                Button("Check Now") {
-                                    updateManager.checkForUpdates()
-                                }
-                                .disabled(!updateManager.canCheckForUpdates)
-                            }
-                        }
-
-                        SettingsDivider()
-
-                        SettingsToggleRow(
-                            title: "Check automatically",
-                            subtitle: "Look for updates in the background",
-                            isOn: Binding(
-                                get: { updateManager.automaticallyChecksForUpdates },
-                                set: { updateManager.automaticallyChecksForUpdates = $0 }
-                            )
-                        )
-
-                        SettingsDivider()
-
-                        SettingsToggleRow(
-                            title: "Download automatically",
-                            subtitle: "Download updates when available",
-                            isOn: Binding(
-                                get: { updateManager.automaticallyDownloadsUpdates },
-                                set: { updateManager.automaticallyDownloadsUpdates = $0 }
-                            )
-                        )
-                    }
-                }
-
-                // MARK: - Sponsors
-                SettingsGroup("Sponsors", icon: "heart.fill") {
-                    VStack(spacing: 0) {
-                        SettingsRowContainer {
-                            HStack {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text("Show Sponsors Window")
-                                        .fontWeight(.medium)
-                                    Text("How often to display the sponsors window")
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                }
-
-                                Spacer()
-
-                                Picker("", selection: $sponsorDisplayInterval) {
-                                    ForEach(SponsorDisplayInterval.allCases, id: \.self) { interval in
-                                        Text(interval.localizedName).tag(interval)
-                                    }
-                                }
-                                .frame(width: 130)
-                                .onChange(of: sponsorDisplayInterval) { _, newValue in
-                                    Defaults[.sponsorDisplayInterval] = newValue
-                                }
-                            }
-                        }
-
-                        SettingsDivider()
-
-                        SettingsRowContainer {
-                            HStack {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text("View Sponsors")
-                                        .fontWeight(.medium)
-                                    Text("See all current supporters")
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                }
-
-                                Spacer()
-
-                                Button("Show Window") {
-                                    sponsorManager.showSponsorsWindow()
-                                    openWindow(id: "sponsors")
-                                }
-                            }
-                        }
-                    }
-                }
 
                 // MARK: - About
                 SettingsGroup("About", icon: "info.circle.fill") {
@@ -177,8 +62,6 @@ struct SettingsView: View {
                         SettingsDivider()
 
                         SettingsLinkRow(title: "GitHub", subtitle: "Star the project", icon: "star.fill", url: AppInfo.githubRepo)
-                        SettingsDivider()
-                        SettingsLinkRow(title: "Sponsor", subtitle: "Support development", icon: "heart.fill", url: AppInfo.githubSponsors)
                         SettingsDivider()
                         SettingsLinkRow(title: "Report Issue", subtitle: "Found a bug?", icon: "ladybug.fill", url: AppInfo.githubIssues)
                         SettingsDivider()

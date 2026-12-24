@@ -3,8 +3,8 @@ import SwiftUI
 /// Semantic color tokens. Views should reference these roles rather than raw
 /// `.green`/`.red`/`Color(nsColor:)` literals so the palette can change in one place.
 ///
-/// Process-type colors stay in `ProcessType+Color`, and tunnel-status colors in
-/// `TunnelStatus+UI`; both already map onto the same underlying palette as below.
+/// Process-type colors stay in `ProcessType+Color`, which maps onto the same
+/// underlying palette as below.
 enum Theme {
     enum Colors {
         // MARK: Status

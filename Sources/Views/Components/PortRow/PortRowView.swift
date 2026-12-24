@@ -78,12 +78,9 @@ struct PortRowView: View {
             PortStatusIndicator(isActive: port.isActive)
                 .padding(.trailing, 8)
 
-            // Port + exposure indicator (custom name already replaces the process name)
+            // Port (custom name already replaces the process name)
             HStack(spacing: 4) {
                 PortNumberDisplay(port: port.port, isActive: port.isActive, showLabel: false)
-                if port.isActive {
-                    TunnelExposureBadge(port: port.port)
-                }
             }
             .frame(width: 90, alignment: .leading)
 
@@ -256,7 +253,6 @@ struct PortRowView: View {
                         .font(.caption2)
                         .foregroundStyle(.blue)
                 }
-                TunnelExposureBadge(port: port.port, compact: true)
             }
             .frame(width: 110, alignment: .leading)
             .opacity(isKilling ? 0.5 : 1)

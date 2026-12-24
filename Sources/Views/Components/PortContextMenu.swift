@@ -3,7 +3,7 @@
  * PortKiller
  *
  * Shared context menu for port rows across the app.
- * Provides consistent actions for favorites, watching, clipboard, browser, tunnels, and kill.
+ * Provides consistent actions for favorites, watching, clipboard, browser, and kill.
  */
 
 import SwiftUI
@@ -14,15 +14,13 @@ struct PortContextMenuOptions {
     var includeCopyPortNumber: Bool = true
     var includeCopyCommand: Bool = true
     var includeKillAction: Bool = true
-    var includeTunnelActions: Bool = true
     var includeBrowserActions: Bool = true
 
     static let full = PortContextMenuOptions()
     static let minimal = PortContextMenuOptions(
         includeCopyPortNumber: false,
         includeCopyCommand: false,
-        includeKillAction: false,
-        includeTunnelActions: false
+        includeKillAction: false
     )
     static let menuBar = PortContextMenuOptions(
         includeCopyPortNumber: false,
@@ -76,12 +74,6 @@ struct PortContextMenu: View {
             if options.includeBrowserActions {
                 Divider()
                 browserSection
-            }
-
-            // Tunnel Section
-            if options.includeTunnelActions && port.isActive {
-                Divider()
-                tunnelSection
             }
         }
     }
@@ -213,47 +205,6 @@ struct PortContextMenu: View {
             NSPasteboard.general.setString("http://localhost:\(port.port)", forType: .string)
         } label: {
             Label("Copy URL", systemImage: "document.on.clipboard")
-        }
-    }
-
-    @ViewBuilder
-    private var tunnelSection: some View {
-        if appState.tunnelManager.isCloudflaredInstalled {
-            if let tunnel = appState.tunnelManager.tunnelState(for: port.port) {
-                if tunnel.status == .active, let url = tunnel.tunnelURL {
-                    Button {
-                        ClipboardService.copy(url)
-                    } label: {
-                        Label("Copy Tunnel URL", systemImage: "doc.on.doc")
-                    }
-
-                    Button {
-                        if let tunnelURL = URL(string: url) {
-                            NSWorkspace.shared.open(tunnelURL)
-                        }
-                    } label: {
-                        Label("Open Tunnel URL", systemImage: "globe")
-                    }
-                }
-
-                Button {
-                    appState.tunnelManager.stopTunnel(for: port.port)
-                } label: {
-                    Label("Stop Tunnel", systemImage: "icloud.slash")
-                }
-            } else {
-                Button {
-                    appState.tunnelManager.startTunnel(for: port.port, portInfoId: port.id)
-                } label: {
-                    Label("Share via Tunnel", systemImage: "cloud.fill")
-                }
-            }
-        } else {
-            Button {
-                ClipboardService.copy("brew install cloudflared")
-            } label: {
-                Label("Copy: brew install cloudflared", systemImage: "doc.on.doc")
-            }
         }
     }
 }

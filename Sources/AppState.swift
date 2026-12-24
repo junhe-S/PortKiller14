@@ -2,7 +2,6 @@ import Foundation
 import SwiftUI
 import Defaults
 import KeyboardShortcuts
-import Sparkle
 
 // MARK: - Defaults Keys
 
@@ -13,7 +12,6 @@ extension Defaults.Keys {
     static let hideSystemProcesses = Key<Bool>("hideSystemProcesses", default: false)
     static let skipKillConfirmation = Key<Bool>("skipKillConfirmation", default: false)
     static let refreshInterval = Key<Int>("refreshInterval", default: 5)
-    static let cloudflaredProtocol = Key<CloudflaredProtocol>("cloudflaredProtocol", default: .http2)
 
     // Main window: whether the right-hand inspector (detail) pane is visible
     static let showInspector = Key<Bool>("showInspector", default: true)
@@ -40,16 +38,8 @@ extension Defaults.Keys {
     // Auto-kill rules
     static let autoKillRules = Key<[AutoKillRule]>("autoKillRules", default: [])
 
-    // Kubernetes-related keys
-    static let customNamespaces = Key<[String]>("customNamespaces", default: [])
-
     // Onboarding
     static let hasCompletedOnboarding = Key<Bool>("hasCompletedOnboarding", default: false)
-
-    // Sponsor-related keys
-    static let sponsorCache = Key<SponsorCache?>("sponsorCache", default: nil)
-    static let lastSponsorWindowShown = Key<Date?>("lastSponsorWindowShown", default: nil)
-    static let sponsorDisplayInterval = Key<SponsorDisplayInterval>("sponsorDisplayInterval", default: .bimonthly)
 }
 
 // MARK: - Keyboard Shortcuts
@@ -115,24 +105,6 @@ final class AppState {
         return ports.first { $0.id == id } ?? filteredPorts.first { $0.id == id }
     }
 
-    /// ID of the currently selected port-forward connection
-    var selectedPortForwardConnectionId: UUID? = nil
-
-    /// Tunnel UUID of the currently selected named tunnel (for the right-pane detail view).
-    var selectedNamedTunnelID: String? = nil
-
-    /// The currently selected named tunnel, if any.
-    var selectedNamedTunnel: NamedCloudflareTunnel? {
-        guard let id = selectedNamedTunnelID else { return nil }
-        return namedTunnelManager.tunnels.first { $0.tunnelID == id }
-    }
-
-    /// The currently selected port-forward connection, if any
-    var selectedPortForwardConnection: PortForwardConnectionState? {
-        guard let id = selectedPortForwardConnectionId else { return nil }
-        return portForwardManager.connections.first { $0.id == id }
-    }
-
     // MARK: - Cached Filtered Ports (Memory Optimization)
 
     /// Cache for filtered ports to avoid repeated allocations
@@ -185,7 +157,7 @@ final class AppState {
         var result: [PortInfo]
 
         switch selectedSidebarItem {
-        case .allPorts, .settings, .sponsors, .kubernetesPortForward, .cloudflareTunnels:
+        case .allPorts, .settings:
             result = ports
         case .favorites:
             var activePorts = Set<Int>()
@@ -247,18 +219,6 @@ final class AppState {
 
     // MARK: - Managers
 
-    /// Manages Sparkle auto-update functionality
-    let updateManager = UpdateManager()
-
-    /// Manages Kubernetes port-forward connections
-    let portForwardManager = PortForwardManager()
-
-    /// Manages Cloudflare Quick Tunnel connections (ephemeral `*.trycloudflare.com`)
-    let tunnelManager: TunnelManager
-
-    /// Manages persistent (named) Cloudflare tunnels discovered from `~/.cloudflared/`
-    let namedTunnelManager: NamedTunnelManager
-
     /// Evaluates auto-kill rules against the scanned ports
     let autoKillManager = AutoKillManager()
 
@@ -284,10 +244,6 @@ final class AppState {
         self.favoritesState = favoritesState ?? FavoritesState()
         self.watchedPortsState = watchedPortsState ?? WatchedPortsState()
         self.customizationsState = customizationsState ?? CustomizationsState()
-
-        let cloudflared = CloudflaredService()
-        self.tunnelManager = TunnelManager(cloudflaredService: cloudflared)
-        self.namedTunnelManager = NamedTunnelManager(cloudflaredService: cloudflared)
 
         setupKeyboardShortcuts()
         startAutoRefresh()

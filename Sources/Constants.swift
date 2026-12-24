@@ -27,8 +27,6 @@ enum AppInfo {
     /// GitHub releases page URL
     static let githubReleases = "https://github.com/productdevbook/port-killer/releases"
 
-    /// GitHub sponsors page URL
-    static let githubSponsors = "https://github.com/sponsors/productdevbook"
 
     /// GitHub issues page URL
     static let githubIssues = "https://github.com/productdevbook/port-killer/issues"
@@ -52,8 +50,6 @@ enum AppConstants {
     /// Maximum length for displayed command strings
     static let maxCommandLength: Int = 200
 
-    /// How long to cache sponsor data before refreshing (1 day)
-    static let sponsorCacheExpiry: TimeInterval = 86400
 }
 
 // MARK: - UI Constants

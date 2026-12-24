@@ -21,12 +21,6 @@ struct PortDetailView: View {
                 // Description
                 PortDescriptionEditor(port: port)
 
-                // Tunnel exposures (only shown when ≥1 named tunnel maps to this port)
-                if !exposures.isEmpty {
-                    Divider()
-                    exposuresSection
-                }
-
                 Divider()
 
                 // Command
@@ -139,63 +133,6 @@ struct PortDetailView: View {
         }
     }
 
-    private var exposures: [PortExposure] {
-        guard port.isActive else { return [] }
-        return appState.namedTunnelManager.exposures(for: port.port)
-    }
-
-    private var exposuresSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 6) {
-                Image(systemName: "globe").foregroundStyle(.orange)
-                Text("Exposed via Cloudflare Tunnel")
-                    .font(.headline)
-                Spacer()
-            }
-
-            VStack(alignment: .leading, spacing: 6) {
-                ForEach(exposures, id: \.publicURL) { exposure in
-                    HStack(spacing: 8) {
-                        Button {
-                            if let url = URL(string: exposure.publicURL) {
-                                NSWorkspace.shared.open(url)
-                            }
-                        } label: {
-                            HStack(spacing: 4) {
-                                Text(exposure.publicURL)
-                                    .font(.system(.body, design: .monospaced))
-                                    .foregroundStyle(.blue)
-                                Image(systemName: "arrow.up.forward.app")
-                                    .font(.caption2)
-                                    .foregroundStyle(.secondary)
-                            }
-                        }
-                        .buttonStyle(.plain)
-
-                        Spacer()
-
-                        Text(exposure.tunnelName)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-
-                        Button {
-                            ClipboardService.copy(exposure.publicURL)
-                        } label: {
-                            Image(systemName: "doc.on.doc")
-                                .font(.caption)
-                        }
-                        .buttonStyle(.borderless)
-                        .help("Copy URL")
-                    }
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .background(Color(nsColor: .textBackgroundColor))
-                    .clipShape(RoundedRectangle(cornerRadius: 6))
-                }
-            }
-        }
-    }
-
     private var commandSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
@@ -234,10 +171,7 @@ struct PortDetailView: View {
             VStack(spacing: 8) {
                 FavoriteWatchButtons(portNumber: port.port, style: .labeled)
 
-                // Tunnel section
                 if port.isActive {
-                    tunnelSection
-
                     Button(role: .destructive) {
                         showKillConfirmation = true
                     } label: {
@@ -248,35 +182,6 @@ struct PortDetailView: View {
                     .tint(.red)
                 }
             }
-        }
-    }
-
-    @ViewBuilder
-    private var tunnelSection: some View {
-        if !appState.tunnelManager.isCloudflaredInstalled {
-            CloudflaredMissingBanner()
-        } else if let tunnel = appState.tunnelManager.tunnelState(for: port.port) {
-            TunnelStatusBadge(
-                tunnel: tunnel,
-                onCopyURL: {
-                    appState.tunnelManager.copyURL(for: port.port)
-                },
-                onStop: {
-                    appState.tunnelManager.stopTunnel(for: port.port)
-                }
-            )
-        } else {
-            Button {
-                appState.tunnelManager.startTunnel(for: port.port, portInfoId: port.id)
-            } label: {
-                HStack {
-                    Image(systemName: "cloud.fill")
-                    Text("Share via Tunnel")
-                }
-                .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.bordered)
-            .help("Create a public URL for this port via Cloudflare Tunnel")
         }
     }
 }

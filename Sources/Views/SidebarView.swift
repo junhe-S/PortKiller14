@@ -20,11 +20,6 @@ struct SidebarView: View {
                 watchedRow
             }
 
-            Section("Networking") {
-                kubernetesPortForwardRow
-                cloudflareTunnelsRow
-            }
-
             Section("Process Types") {
                 ForEach(ProcessType.allCases) { type in
                     sidebarRow(.processType(type), count: countForType(type))
@@ -36,14 +31,6 @@ struct SidebarView: View {
             }
 
             Section {
-                Label {
-                    Text("Sponsors")
-                } icon: {
-                    Image(systemName: "heart.fill")
-                        .foregroundStyle(.pink)
-                }
-                .tag(SidebarItem.sponsors)
-
                 Label("Settings", systemImage: "gear")
                     .tag(SidebarItem.settings)
             }
@@ -133,55 +120,6 @@ struct SidebarView: View {
                 Label("Add Port...", systemImage: "plus")
             }
         }
-    }
-
-    // MARK: - Kubernetes Port Forward Row
-
-    private var kubernetesPortForwardRow: some View {
-        Label {
-            HStack {
-                Text("K8s Port Forward")
-                Spacer()
-
-                // Status indicator
-                StatusDot(color: appState.portForwardManager.allConnected && !appState.portForwardManager.connections.isEmpty ? Theme.Colors.statusSuccess : Theme.Colors.statusIdle)
-
-                Text("\(appState.portForwardManager.connections.count)")
-                    .foregroundStyle(.secondary)
-                    .font(.caption)
-                    .frame(minWidth: 20)
-            }
-        } icon: {
-            Image(systemName: "point.3.connected.trianglepath.dotted")
-                .foregroundStyle(.blue)
-        }
-        .tag(SidebarItem.kubernetesPortForward)
-    }
-
-    // MARK: - Cloudflare Tunnels Row
-
-    private var cloudflareTunnelsRow: some View {
-        Label {
-            HStack {
-                Text("Cloudflare Tunnels")
-                Spacer()
-
-                let activeCount = appState.tunnelManager.activeTunnelCount + appState.namedTunnelManager.runningCount
-                if activeCount > 0 {
-                    StatusDot(color: Theme.Colors.statusSuccess)
-                }
-
-                let totalCount = appState.tunnelManager.tunnels.count + appState.namedTunnelManager.tunnels.count
-                Text("\(totalCount)")
-                    .foregroundStyle(.secondary)
-                    .font(.caption)
-                    .frame(minWidth: 20)
-            }
-        } icon: {
-            Image(systemName: "cloud.fill")
-                .foregroundStyle(.orange)
-        }
-        .tag(SidebarItem.cloudflareTunnels)
     }
 
     // MARK: - Standard Row

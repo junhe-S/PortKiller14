@@ -29,14 +29,3 @@ protocol WatchedPortsStorageProtocol: Sendable {
     /// - Parameter watchedPorts: Array of watched port configurations to save
     func save(_ watchedPorts: [WatchedPort])
 }
-
-/// Protocol for port forward connections storage
-protocol PortForwardStorageProtocol: Sendable {
-    /// Loads port forward connection configs from storage
-    /// - Returns: Array of port forward connection configurations
-    func load() -> [PortForwardConnectionConfig]
-
-    /// Saves port forward connection configs to storage
-    /// - Parameter connections: Array of configurations to save
-    func save(_ connections: [PortForwardConnectionConfig])
-}

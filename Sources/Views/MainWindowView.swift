@@ -3,7 +3,6 @@ import Defaults
 
 struct MainWindowView: View {
     @Environment(AppState.self) private var appState
-    @Environment(SponsorManager.self) private var sponsorManager
     @State private var columnVisibility = NavigationSplitViewVisibility.all
     @State private var showKillAllConfirmation = false
     @Default(.showInspector) private var showInspector
@@ -67,7 +66,7 @@ struct MainWindowView: View {
 
     /// Pages that have something to show in the inspector pane
     private var hasInspector: Bool {
-        appState.selectedSidebarItem != .settings && appState.selectedSidebarItem != .sponsors
+        appState.selectedSidebarItem != .settings
     }
 
     /// Persisted inspector visibility, forced hidden on pages without inspector content
@@ -84,23 +83,8 @@ struct MainWindowView: View {
     private var contentView: some View {
         switch appState.selectedSidebarItem {
         case .settings:
-            SettingsView(state: appState, updateManager: appState.updateManager)
+            SettingsView(state: appState)
                 .id("settings")
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .navigationSplitViewColumnWidth(min: 400, ideal: 600, max: .infinity)
-        case .sponsors:
-            SponsorsPageView(sponsorManager: sponsorManager)
-                .id("sponsors")
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .navigationSplitViewColumnWidth(min: 400, ideal: 600, max: .infinity)
-        case .kubernetesPortForward:
-            PortForwarderSidebarContent()
-                .id("port-forwarder")
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .navigationSplitViewColumnWidth(min: 400, ideal: 600, max: .infinity)
-        case .cloudflareTunnels:
-            CloudflareTunnelsView()
-                .id("cloudflare-tunnels")
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .navigationSplitViewColumnWidth(min: 400, ideal: 600, max: .infinity)
         default:
@@ -115,20 +99,8 @@ struct MainWindowView: View {
 
     @ViewBuilder
     private var detailView: some View {
-        if appState.selectedSidebarItem == .settings || appState.selectedSidebarItem == .sponsors {
+        if appState.selectedSidebarItem == .settings {
             EmptyView()
-        } else if appState.selectedSidebarItem == .kubernetesPortForward {
-            ConnectionLogPanel(connection: appState.selectedPortForwardConnection)
-        } else if appState.selectedSidebarItem == .cloudflareTunnels {
-            if let tunnel = appState.selectedNamedTunnel {
-                NamedTunnelDetailView(tunnel: tunnel)
-            } else {
-                ContentUnavailableView {
-                    Label("No Tunnel Selected", systemImage: "cloud")
-                } description: {
-                    Text("Select a tunnel from the list to view details")
-                }
-            }
         } else if let selectedPort = appState.selectedPort {
             PortDetailView(port: selectedPort)
         } else {
