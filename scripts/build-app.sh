@@ -4,7 +4,7 @@
 set -e
 
 APP_NAME="PortKiller"
-BUNDLE_ID="com.portkiller.app"
+BUNDLE_ID="com.portkiller14.app"
 
 # Stable output location for the .app (CI workflows reference this path).
 # The actual SwiftPM product directory varies by toolchain (apple/ vs out/),
@@ -126,15 +126,14 @@ rm -f .build/*/release/PortKiller
 rm -rf .build/*/release/*.bundle
 
 echo "🔨 Building release binary with patched sources..."
-swift build -c release --arch arm64 --arch x86_64
-BIN_DIR=$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)
+swift build -c release --arch arm64
+BIN_DIR=$(swift build -c release --arch arm64 --show-bin-path)
 echo "  → Products in $BIN_DIR"
 
 echo "📦 Creating app bundle..."
 rm -rf "$APP_DIR"
 mkdir -p "$MACOS_DIR"
 mkdir -p "$RESOURCES_DIR"
-mkdir -p "$CONTENTS_DIR/Frameworks"
 
 echo "📋 Copying files..."
 cp "$BIN_DIR/$APP_NAME" "$MACOS_DIR/"
@@ -155,7 +154,7 @@ if [ -d "Resources/AppIcon.icon" ]; then
         --app-icon AppIcon \
         --target-device mac \
         --platform macosx \
-        --minimum-deployment-target 15.0 \
+        --minimum-deployment-target 14.0 \
         --include-all-app-icons \
         --output-partial-info-plist /tmp/icon-info.plist 2>/dev/null; then
         echo "  ✅ Generated AppIcon.icns and Assets.car"
@@ -176,6 +175,13 @@ elif [ -f "Resources/AppIcon.icns" ]; then
     cp "Resources/AppIcon.icns" "$RESOURCES_DIR/"
 fi
 
+# Xcode < 26 actool does not understand .icon folders and exits 0 without output;
+# fall back to the static .icns so the app still has an icon.
+if [ ! -f "$RESOURCES_DIR/AppIcon.icns" ] && [ -f "Resources/AppIcon.icns" ]; then
+    echo "  → actool produced no icon; using static AppIcon.icns"
+    cp "Resources/AppIcon.icns" "$RESOURCES_DIR/"
+fi
+
 # Copy all SPM resource bundles to Contents/Resources (use ditto to preserve symlinks)
 for bundle in "$BIN_DIR"/*.bundle; do
     if [ -d "$bundle" ]; then
@@ -184,30 +190,6 @@ for bundle in "$BIN_DIR"/*.bundle; do
         ditto "$bundle" "$RESOURCES_DIR/$bundle_name"
     fi
 done
-
-# Download and copy Sparkle framework from official release (preserves symlinks)
-SPARKLE_VERSION="2.8.1"
-SPARKLE_CACHE="/tmp/Sparkle-${SPARKLE_VERSION}"
-
-if [ ! -d "$SPARKLE_CACHE/Sparkle.framework" ]; then
-    echo "📥 Downloading Sparkle ${SPARKLE_VERSION}..."
-    curl -L -o /tmp/Sparkle.tar.xz "https://github.com/sparkle-project/Sparkle/releases/download/${SPARKLE_VERSION}/Sparkle-${SPARKLE_VERSION}.tar.xz"
-    mkdir -p "$SPARKLE_CACHE"
-    tar -xf /tmp/Sparkle.tar.xz -C "$SPARKLE_CACHE"
-    rm /tmp/Sparkle.tar.xz
-fi
-
-echo "📦 Copying Sparkle.framework..."
-ditto "$SPARKLE_CACHE/Sparkle.framework" "$CONTENTS_DIR/Frameworks/Sparkle.framework"
-
-# Remove XPC services (not needed for non-sandboxed apps, saves ~500KB)
-echo "🗑️ Removing unnecessary XPC services..."
-rm -rf "$CONTENTS_DIR/Frameworks/Sparkle.framework/Versions/B/XPCServices"
-rm -f "$CONTENTS_DIR/Frameworks/Sparkle.framework/XPCServices"
-
-# Add rpath so executable can find the framework
-echo "🔗 Setting up framework path..."
-install_name_tool -add_rpath "@executable_path/../Frameworks" "$MACOS_DIR/$APP_NAME" 2>/dev/null || true
 
 # Verify bundles were copied
 echo "📂 Contents of $RESOURCES_DIR:"
